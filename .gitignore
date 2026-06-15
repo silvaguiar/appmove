@@ -1,0 +1,17 @@
+node_modules/
+.expo/
+dist/
+web-build/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+.DS_Store
+*.pem
+
+# Variáveis de ambiente — nunca versionar
+.env
+.env.local
+.env.production
