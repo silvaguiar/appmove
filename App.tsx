@@ -125,6 +125,7 @@ export default function App() {
       }
       return (
         <QuestionScreen
+          key={screen.index}
           question={q}
           visual={config.visual}
           onAnswer={answer => handleAnswer(answer, screen.index)}

@@ -91,7 +91,7 @@ export function AdminModal({ visible, config, onClose, onConfigSaved }: Props) {
     Alert.alert('Sync', `${result.synced} sincronizados, ${result.errors} erros.`)
   }
 
-  function updateQuestion(index: number, field: keyof Question, value: string | string[]) {
+  function updateQuestion(index: number, field: keyof Question, value: string | string[] | boolean) {
     const updated = [...localConfig.questions]
     updated[index] = { ...updated[index], [field]: value }
     setLocalConfig({ ...localConfig, questions: updated })
@@ -187,6 +187,14 @@ export function AdminModal({ visible, config, onClose, onConfigSaved }: Props) {
                   placeholderTextColor="#aaa"
                 />
               ))}
+              <TouchableOpacity
+                style={[styles.toggleBtn, q.hasOther && { backgroundColor: accent }]}
+                onPress={() => updateQuestion(qi, 'hasOther' as any, !q.hasOther)}
+              >
+                <Text style={[styles.toggleBtnText, q.hasOther && { color: 'white' }]}>
+                  {q.hasOther ? '✓ Opção "OUTROS" ativada' : '+ Ativar opção "OUTROS"'}
+                </Text>
+              </TouchableOpacity>
             </View>
           ))}
 
@@ -348,4 +356,9 @@ const styles = StyleSheet.create({
   saveBar: { padding: 20, alignItems: 'center' },
   saveBtnText: { color: 'white', fontWeight: '900', letterSpacing: 3, fontSize: 16 },
   pinWarning: { color: '#f87171', fontSize: 11, fontWeight: '600', marginTop: 4 },
+  toggleBtn: {
+    borderWidth: 1, borderColor: '#ddd', borderRadius: 8,
+    padding: 12, alignItems: 'center', backgroundColor: '#fafafa',
+  },
+  toggleBtnText: { fontSize: 13, fontWeight: '700', color: '#666' },
 })

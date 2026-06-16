@@ -2,6 +2,7 @@ export interface Question {
   key: string
   label: string
   options: string[]
+  hasOther?: boolean
 }
 
 export interface VisualConfig {
