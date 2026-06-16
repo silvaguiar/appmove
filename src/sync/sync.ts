@@ -17,18 +17,18 @@ export async function isOnline(): Promise<boolean> {
   return state.isConnected === true && state.isInternetReachable === true
 }
 
-export async function syncPendingData(): Promise<{ synced: number; errors: number }> {
+export async function syncPendingData(): Promise<{ synced: number; errors: number; lastError?: string }> {
   const online = await isOnline()
   if (!online) return { synced: 0, errors: 0 }
 
   const sessions = await getUnsyncedSessions()
   let synced = 0
   let errors = 0
+  let lastError: string | undefined
 
   for (const session of sessions) {
     const answers = await getAnswersForSession(session.id)
 
-    // Insert session
     const { error: sessionError } = await supabase
       .from('survey_sessions')
       .upsert({
@@ -39,11 +39,12 @@ export async function syncPendingData(): Promise<{ synced: number; errors: numbe
       })
 
     if (sessionError) {
+      lastError = sessionError.message
+      console.error('[SYNC] session error:', sessionError)
       errors++
       continue
     }
 
-    // Insert answers
     if (answers.length > 0) {
       const { error: answersError } = await supabase
         .from('survey_answers')
@@ -57,6 +58,8 @@ export async function syncPendingData(): Promise<{ synced: number; errors: numbe
         })))
 
       if (answersError) {
+        lastError = answersError.message
+        console.error('[SYNC] answers error:', answersError)
         errors++
         continue
       }
@@ -67,5 +70,5 @@ export async function syncPendingData(): Promise<{ synced: number; errors: numbe
     synced++
   }
 
-  return { synced, errors }
+  return { synced, errors, lastError }
 }

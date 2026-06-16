@@ -88,7 +88,10 @@ export function AdminModal({ visible, config, onClose, onConfigSaved }: Props) {
     const result = await syncPendingData()
     setSyncing(false)
     await loadSyncStatus()
-    Alert.alert('Sync', `${result.synced} sincronizados, ${result.errors} erros.`)
+    const msg = result.errors > 0 && result.lastError
+      ? `${result.synced} sincronizados, ${result.errors} erros.\n\nDetalhe: ${result.lastError}`
+      : `${result.synced} sincronizados, ${result.errors} erros.`
+    Alert.alert('Sync', msg)
   }
 
   function updateQuestion(index: number, field: keyof Question, value: string | string[] | boolean) {
