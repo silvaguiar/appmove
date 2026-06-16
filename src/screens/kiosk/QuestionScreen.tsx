@@ -7,11 +7,12 @@ interface Props {
   question: Question
   visual: VisualConfig
   onAnswer: (answer: string) => void
+  onBack: () => void
   questionIndex: number
   totalQuestions: number
 }
 
-export function QuestionScreen({ question, visual, onAnswer, questionIndex, totalQuestions }: Props) {
+export function QuestionScreen({ question, visual, onAnswer, onBack, questionIndex, totalQuestions }: Props) {
   const [selected, setSelected] = useState<string | null>(null)
   const accent = visual.primaryColor
   const bg = visual.backgroundColor
@@ -57,10 +58,10 @@ export function QuestionScreen({ question, visual, onAnswer, questionIndex, tota
         />
       </View>
 
-      {/* Left arrows */}
-      <View style={styles.arrowContainer}>
+      {/* Voltar */}
+      <TouchableOpacity style={styles.arrowContainer} onPress={onBack} activeOpacity={0.6}>
         <Text style={[styles.arrow, { color: accent }]}>{'«'}</Text>
-      </View>
+      </TouchableOpacity>
 
       {/* Question */}
       <View style={styles.content}>

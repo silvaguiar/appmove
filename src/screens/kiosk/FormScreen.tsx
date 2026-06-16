@@ -6,6 +6,7 @@ import { BrandLogo } from '../../components/BrandLogo'
 interface Props {
   visual: VisualConfig
   onNext: (data: { nome: string; fone: string }) => void
+  onBack: () => void
 }
 
 function formatPhone(value: string): string {
@@ -16,7 +17,7 @@ function formatPhone(value: string): string {
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7, 11)}`
 }
 
-export function FormScreen({ visual, onNext }: Props) {
+export function FormScreen({ visual, onNext, onBack }: Props) {
   const [nome, setNome] = useState('')
   const [fone, setFone] = useState('')
 
@@ -31,10 +32,10 @@ export function FormScreen({ visual, onNext }: Props) {
         <BrandLogo />
       </View>
 
-      {/* Left arrows */}
-      <View style={styles.arrowContainer}>
+      {/* Voltar */}
+      <TouchableOpacity style={styles.arrowContainer} onPress={onBack} activeOpacity={0.6}>
         <Text style={[styles.arrow, { color: accent }]}>{'«'}</Text>
-      </View>
+      </TouchableOpacity>
 
       {/* Form */}
       <View style={styles.content}>

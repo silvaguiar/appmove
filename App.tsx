@@ -106,15 +106,29 @@ export default function App() {
       )
     }
     if (screen === 'form') {
-      return <FormScreen visual={config.visual} onNext={handleFormNext} />
+      return (
+        <FormScreen
+          visual={config.visual}
+          onNext={handleFormNext}
+          onBack={() => navigateTo('splash')}
+        />
+      )
     }
     if (typeof screen === 'object' && screen.type === 'question') {
       const q = config.questions[screen.index]
+      const handleBack = () => {
+        if (screen.index === 0) {
+          navigateTo('form')
+        } else {
+          navigateTo({ type: 'question', index: screen.index - 1 })
+        }
+      }
       return (
         <QuestionScreen
           question={q}
           visual={config.visual}
           onAnswer={answer => handleAnswer(answer, screen.index)}
+          onBack={handleBack}
           questionIndex={screen.index}
           totalQuestions={config.questions.length}
         />
