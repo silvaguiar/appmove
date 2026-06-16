@@ -35,6 +35,7 @@ export async function syncPendingData(): Promise<{ synced: number; errors: numbe
         id: session.id,
         nome: session.nome,
         fone: session.fone,
+        user_id: session.user_id,
         created_at: session.created_at,
       })
 

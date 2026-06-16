@@ -13,6 +13,7 @@ export async function initDatabase() {
       id TEXT PRIMARY KEY,
       nome TEXT,
       fone TEXT,
+      user_id TEXT,
       created_at TEXT,
       synced INTEGER DEFAULT 0
     );
@@ -32,6 +33,11 @@ export async function initDatabase() {
       value TEXT
     );
   `)
+
+  // Migração: adiciona user_id se ainda não existir
+  try {
+    await db.execAsync('ALTER TABLE sessions ADD COLUMN user_id TEXT')
+  } catch {}
 
   // Seed default config if not exists
   const existing = await db.getFirstAsync<{ value: string }>(
@@ -63,10 +69,10 @@ export async function saveConfig(config: FlowConfig) {
 
 // ─── Sessions ────────────────────────────────────────────────────────────────
 
-export async function createSession(id: string, nome: string, fone: string): Promise<void> {
+export async function createSession(id: string, nome: string, fone: string, userId: string): Promise<void> {
   await db.runAsync(
-    'INSERT INTO sessions (id, nome, fone, created_at, synced) VALUES (?, ?, ?, ?, 0)',
-    [id, nome, fone, new Date().toISOString()]
+    'INSERT INTO sessions (id, nome, fone, user_id, created_at, synced) VALUES (?, ?, ?, ?, ?, 0)',
+    [id, nome, fone, userId, new Date().toISOString()]
   )
 }
 
@@ -87,7 +93,7 @@ export async function saveAnswer(
 
 export async function getUnsyncedSessions() {
   return db.getAllAsync<{
-    id: string; nome: string; fone: string; created_at: string
+    id: string; nome: string; fone: string; user_id: string; created_at: string
   }>('SELECT * FROM sessions WHERE synced = 0')
 }
 

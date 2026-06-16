@@ -59,8 +59,12 @@ export default function App() {
 
   const handleFormNext = useCallback(async (data: { nome: string; fone: string }) => {
     const id = Crypto.randomUUID()
+    const userId = await Crypto.digestStringAsync(
+      Crypto.CryptoDigestAlgorithm.SHA256,
+      `${data.nome.trim().toLowerCase()}:${data.fone.replace(/\D/g, '')}`
+    )
     setSessionId(id)
-    await createSession(id, data.nome, data.fone)
+    await createSession(id, data.nome, data.fone, userId)
     navigateTo({ type: 'question', index: 0 })
   }, [])
 
