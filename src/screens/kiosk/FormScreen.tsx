@@ -28,7 +28,7 @@ export function FormScreen({ visual, onNext, onBack }: Props) {
   return (
     <View style={[styles.container, { backgroundColor: bg }]}>
       {/* Header */}
-      <View style={[styles.header, { backgroundColor: '#9ca3af' }]}>
+      <View style={[styles.header, { backgroundColor: 'white' }]}>
         <BrandLogo />
       </View>
 
@@ -37,7 +37,7 @@ export function FormScreen({ visual, onNext, onBack }: Props) {
         <Text style={[styles.arrow, { color: accent }]}>{'«'}</Text>
       </TouchableOpacity>
 
-      {/* Form */}
+      {/* Campos lado a lado — aproveita largura landscape, ambos visíveis acima do teclado */}
       <View style={styles.content}>
         <View style={styles.field}>
           <Text style={[styles.label, { color: accent }]}>NOME:</Text>
@@ -66,7 +66,10 @@ export function FormScreen({ visual, onNext, onBack }: Props) {
         </View>
       </View>
 
-      {/* CTA */}
+      {/* Espaço reservado para o teclado flutuante */}
+      <View style={styles.keyboardSpace} />
+
+      {/* CTA fixo no bottom */}
       <TouchableOpacity
         style={[styles.cta, { backgroundColor: accent, opacity: isValid ? 1 : 0.4 }]}
         onPress={() => isValid && onNext({ nome: nome.trim().toUpperCase(), fone })}
@@ -83,9 +86,8 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
     height: 160,
-    justifyContent: 'flex-end',
-    paddingBottom: 16,
-    paddingHorizontal: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   arrowContainer: {
     position: 'absolute',
@@ -99,12 +101,18 @@ const styles = StyleSheet.create({
     lineHeight: 64,
   },
   content: {
-    flex: 1,
-    justifyContent: 'center',
+    flexDirection: 'row',
     paddingHorizontal: 80,
-    gap: 24,
+    paddingTop: 24,
+    gap: 32,
   },
-  field: { gap: 8 },
+  keyboardSpace: {
+    flex: 1,
+  },
+  field: {
+    flex: 1,
+    gap: 8,
+  },
   label: {
     fontSize: 12,
     fontWeight: '900',

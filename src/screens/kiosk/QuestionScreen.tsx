@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, Animated, TextInput, KeyboardAvoidingView, Platform } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet, Animated, TextInput, KeyboardAvoidingView, Platform, PanResponder, LayoutChangeEvent } from 'react-native'
 import { Question, VisualConfig } from '../../config/defaults'
 import { BrandLogo } from '../../components/BrandLogo'
 
@@ -12,14 +12,110 @@ interface Props {
   totalQuestions: number
 }
 
+interface NativeSliderProps {
+  min: number
+  max: number
+  step: number
+  value: number
+  onChange: (v: number) => void
+  accent: string
+}
+
+function NativeSlider({ min, max, step, value, onChange, accent }: NativeSliderProps) {
+  const trackWidth = useRef(0)
+  const trackPageX = useRef(0)
+
+  const ratio = (value - min) / (max - min)
+
+  function updateValue(pageX: number) {
+    if (trackWidth.current === 0) return
+    const relative = pageX - trackPageX.current
+    const clamped = Math.max(0, Math.min(relative, trackWidth.current))
+    const raw = min + (clamped / trackWidth.current) * (max - min)
+    const stepped = Math.round(raw / step) * step
+    const final = Math.max(min, Math.min(max, stepped))
+    onChange(final)
+  }
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: (e) => updateValue(e.nativeEvent.pageX),
+      onPanResponderMove: (e) => updateValue(e.nativeEvent.pageX),
+    })
+  ).current
+
+  function onLayout(e: LayoutChangeEvent) {
+    const { width, x } = e.nativeEvent.layout
+    trackWidth.current = width
+    trackPageX.current = x
+  }
+
+  return (
+    <View
+      style={nativeSliderStyles.wrapper}
+      onLayout={onLayout}
+      ref={(ref: any) => {
+        if (ref) {
+          ref.measure((_x: number, _y: number, _w: number, _h: number, px: number) => {
+            trackPageX.current = px
+          })
+        }
+      }}
+      {...panResponder.panHandlers}
+    >
+      {/* Track */}
+      <View style={nativeSliderStyles.track}>
+        <View style={[nativeSliderStyles.fill, { width: `${ratio * 100}%`, backgroundColor: accent }]} />
+      </View>
+      {/* Thumb */}
+      <View style={[nativeSliderStyles.thumb, { left: `${ratio * 100}%`, borderColor: accent, backgroundColor: accent }]} />
+    </View>
+  )
+}
+
+const nativeSliderStyles = StyleSheet.create({
+  wrapper: {
+    width: '100%',
+    height: 48,
+    justifyContent: 'center',
+  },
+  track: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    overflow: 'hidden',
+  },
+  fill: {
+    height: 6,
+    borderRadius: 3,
+  },
+  thumb: {
+    position: 'absolute',
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 3,
+    marginLeft: -16,
+    top: 8,
+  },
+})
+
 export function QuestionScreen({ question, visual, onAnswer, onBack, questionIndex, totalQuestions }: Props) {
+  const isSlider = question.type === 'slider'
+  const sliderMin = question.sliderMin ?? 10
+  const sliderMax = question.sliderMax ?? 500
+  const sliderStep = question.sliderStep ?? 10
+
   const [selected, setSelected] = useState<string | null>(null)
   const [otherText, setOtherText] = useState('')
+  const [sliderValue, setSliderValue] = useState(sliderMin)
   const accent = visual.primaryColor
   const bg = visual.backgroundColor
 
   const isOtherSelected = selected === '__outros__'
-  const isValid = selected !== null && (isOtherSelected ? otherText.trim().length > 0 : true)
+  const isValid = isSlider ? true : selected !== null && (isOtherSelected ? otherText.trim().length > 0 : true)
 
   const progress = (questionIndex + 1) / totalQuestions
   const progressAnim = useRef(new Animated.Value(questionIndex / totalQuestions)).current
@@ -34,6 +130,10 @@ export function QuestionScreen({ question, visual, onAnswer, onBack, questionInd
 
   function handleConfirm() {
     if (!isValid) return
+    if (isSlider) {
+      onAnswer(`R$ ${sliderValue.toFixed(2).replace('.', ',')}`)
+      return
+    }
     const answer = isOtherSelected ? `Outros: ${otherText.trim()}` : selected!
     onAnswer(answer)
   }
@@ -49,8 +149,10 @@ export function QuestionScreen({ question, visual, onAnswer, onBack, questionInd
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       {/* Header */}
-      <View style={[styles.header, { backgroundColor: '#9ca3af' }]}>
-        <BrandLogo />
+      <View style={[styles.header, { backgroundColor: 'white' }]}>
+        <View style={styles.headerLogo}>
+          <BrandLogo />
+        </View>
         <Text style={[styles.progressLabel, { color: accent }]}>
           {questionIndex + 1} / {totalQuestions}
         </Text>
@@ -80,61 +182,81 @@ export function QuestionScreen({ question, visual, onAnswer, onBack, questionInd
       {/* Conteúdo */}
       <View style={styles.content}>
         <Text style={[styles.question, { color: accent }]}>{question.label}</Text>
-        <View style={styles.options}>
 
-          {/* Opções normais */}
-          {question.options.map(option => {
-            const isSelected = selected === option
-            return (
+        {isSlider ? (
+          <View style={styles.sliderContainer}>
+            {/* Valor em destaque */}
+            <Text style={[styles.sliderValue, { color: accent }]}>
+              R$ {sliderValue.toFixed(2).replace('.', ',')}
+            </Text>
+
+            <NativeSlider
+              min={sliderMin}
+              max={sliderMax}
+              step={sliderStep}
+              value={sliderValue}
+              onChange={setSliderValue}
+              accent={accent}
+            />
+
+            {/* Labels min/max */}
+            <View style={styles.sliderLabels}>
+              <Text style={styles.sliderLabel}>R$ {sliderMin},00</Text>
+              <Text style={styles.sliderLabel}>R$ {sliderMax},00</Text>
+            </View>
+          </View>
+        ) : (
+          <View style={styles.options}>
+            {question.options.map(option => {
+              const isSelected = selected === option
+              return (
+                <TouchableOpacity
+                  key={option}
+                  style={[
+                    styles.option,
+                    { borderColor: accent },
+                    isSelected && { backgroundColor: accent, borderWidth: 3 },
+                  ]}
+                  onPress={() => handleSelect(option)}
+                  activeOpacity={0.75}
+                >
+                  <Text style={[styles.optionText, isSelected && { color: 'white' }]}>
+                    {option}
+                  </Text>
+                </TouchableOpacity>
+              )
+            })}
+
+            {question.hasOther && (
               <TouchableOpacity
-                key={option}
                 style={[
                   styles.option,
+                  styles.otherOption,
                   { borderColor: accent },
-                  isSelected && { backgroundColor: accent, borderWidth: 3 },
+                  isOtherSelected && { backgroundColor: accent, borderWidth: 3 },
                 ]}
-                onPress={() => handleSelect(option)}
+                onPress={() => handleSelect('__outros__')}
                 activeOpacity={0.75}
               >
-                <Text style={[styles.optionText, isSelected && { color: 'white' }]}>
-                  {option}
+                <Text style={[styles.optionText, isOtherSelected && { color: 'white' }]}>
+                  OUTROS
                 </Text>
               </TouchableOpacity>
-            )
-          })}
+            )}
 
-          {/* Opção OUTROS */}
-          {question.hasOther && (
-            <TouchableOpacity
-              style={[
-                styles.option,
-                styles.otherOption,
-                { borderColor: accent },
-                isOtherSelected && { backgroundColor: accent, borderWidth: 3 },
-              ]}
-              onPress={() => handleSelect('__outros__')}
-              activeOpacity={0.75}
-            >
-              <Text style={[styles.optionText, isOtherSelected && { color: 'white' }]}>
-                OUTROS
-              </Text>
-            </TouchableOpacity>
-          )}
-
-          {/* Campo de texto livre — aparece ao selecionar OUTROS */}
-          {isOtherSelected && (
-            <TextInput
-              style={[styles.otherInput, { borderColor: accent }]}
-              value={otherText}
-              onChangeText={setOtherText}
-              placeholder="Digite sua resposta..."
-              placeholderTextColor="#888"
-              autoFocus
-              autoCapitalize="characters"
-            />
-          )}
-
-        </View>
+            {isOtherSelected && (
+              <TextInput
+                style={[styles.otherInput, { borderColor: accent }]}
+                value={otherText}
+                onChangeText={setOtherText}
+                placeholder="Digite sua resposta..."
+                placeholderTextColor="#888"
+                autoFocus
+                autoCapitalize="characters"
+              />
+            )}
+          </View>
+        )}
       </View>
 
       {/* CTA */}
@@ -157,12 +279,17 @@ const styles = StyleSheet.create({
   header: {
     height: 112,
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    paddingBottom: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
     paddingHorizontal: 24,
   },
+  headerLogo: {
+    flex: 1,
+    alignItems: 'center',
+  },
   progressLabel: {
+    position: 'absolute',
+    right: 24,
     fontSize: 14,
     fontWeight: '900',
     letterSpacing: 3,
@@ -228,6 +355,27 @@ const styles = StyleSheet.create({
     color: '#1a1a1a',
     textAlign: 'center',
     marginTop: 4,
+  },
+  sliderContainer: {
+    alignItems: 'center',
+    gap: 16,
+    paddingVertical: 20,
+  },
+  sliderValue: {
+    fontSize: 52,
+    fontWeight: '900',
+    letterSpacing: 2,
+  },
+  sliderLabels: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+  },
+  sliderLabel: {
+    color: 'rgba(255,255,255,0.45)',
+    fontSize: 13,
+    fontWeight: '600',
+    letterSpacing: 1,
   },
   cta: {
     height: 80,

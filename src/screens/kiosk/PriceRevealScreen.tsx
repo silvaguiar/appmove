@@ -1,5 +1,5 @@
-import React from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native'
+import React, { useRef, useEffect } from 'react'
+import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native'
 import { VisualConfig } from '../../config/defaults'
 
 interface Props {
@@ -7,42 +7,26 @@ interface Props {
   onNext: () => void
 }
 
-/**
- * Tela de revelação de preço — mostra foto do produto + mensagem de impacto.
- *
- * Para adicionar a foto do produto:
- * 1. Coloque o arquivo "produto.png" (fundo branco ou transparente) na pasta assets/
- * 2. Comente o bloco <View style={styles.imagePlaceholder}> abaixo
- * 3. Descomente o <Image> abaixo
- */
 export function PriceRevealScreen({ visual, onNext }: Props) {
   const accent = visual.primaryColor
   const bg = visual.backgroundColor
 
+  const fadeAnim = useRef(new Animated.Value(0)).current
+  const slideAnim = useRef(new Animated.Value(-40)).current
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, { toValue: 1, duration: 700, useNativeDriver: true }),
+      Animated.timing(slideAnim, { toValue: 0, duration: 700, useNativeDriver: true }),
+    ]).start()
+  }, [])
+
   return (
     <View style={[styles.container, { backgroundColor: bg }]}>
       <View style={styles.content}>
-
-        {/* Slot da foto do produto — substitua pelo <Image> quando tiver o arquivo */}
-        <View style={[styles.imagePlaceholder, { borderColor: accent }]}>
-          <Text style={[styles.placeholderIcon, { color: accent }]}>👕</Text>
-          <Text style={[styles.placeholderText, { color: accent }]}>
-            COLOQUE AQUI{'\n'}A FOTO DO PRODUTO
-          </Text>
-          <Text style={styles.placeholderHint}>
-            assets/produto.png
-          </Text>
-        </View>
-
-        {/* <Image
-          source={require('../../../assets/produto.png')}
-          style={styles.productImage}
-          resizeMode="contain"
-        /> */}
-
-        <Text style={[styles.title, { color: 'white' }]}>
+        <Animated.Text style={[styles.title, { color: 'white', opacity: fadeAnim, transform: [{ translateX: slideAnim }] }]}>
           E SE EU TE DISSER QUE CUSTA MENOS QUE ISSO?
-        </Text>
+        </Animated.Text>
       </View>
 
       <TouchableOpacity
@@ -60,47 +44,16 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 48,
-    gap: 40,
-  },
-  imagePlaceholder: {
-    width: 220,
-    aspectRatio: 3 / 4,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 8,
-    opacity: 0.5,
-  },
-  placeholderIcon: {
-    fontSize: 40,
-  },
-  placeholderText: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1,
-    textAlign: 'center',
-  },
-  placeholderHint: {
-    fontSize: 10,
-    color: '#666',
-    fontFamily: 'monospace',
-  },
-  productImage: {
-    width: 220,
-    aspectRatio: 3 / 4,
-    borderRadius: 16,
+    paddingHorizontal: 80,
   },
   title: {
-    flex: 1,
-    fontSize: 30,
+    fontSize: 36,
     fontWeight: '900',
     letterSpacing: 3,
-    lineHeight: 42,
+    lineHeight: 52,
+    textAlign: 'center',
   },
   cta: {
     height: 80,

@@ -14,14 +14,21 @@ export function SplashScreen({ visual, onNext, onAdminAccess, cooldownActive }: 
   const tapCount = useRef(0)
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const pulseAnim = useRef(new Animated.Value(1)).current
+  const pulseScale = useRef(new Animated.Value(1)).current
+  const pulseOpacity = useRef(new Animated.Value(1)).current
   const pulseLoop = useRef<Animated.CompositeAnimation | null>(null)
 
   function startPulse() {
     pulseLoop.current = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulseAnim, { toValue: 1.04, duration: 600, useNativeDriver: true }),
-        Animated.timing(pulseAnim, { toValue: 1, duration: 600, useNativeDriver: true }),
+        Animated.parallel([
+          Animated.timing(pulseScale, { toValue: 1.06, duration: 700, useNativeDriver: true }),
+          Animated.timing(pulseOpacity, { toValue: 0.82, duration: 700, useNativeDriver: true }),
+        ]),
+        Animated.parallel([
+          Animated.timing(pulseScale, { toValue: 1, duration: 700, useNativeDriver: true }),
+          Animated.timing(pulseOpacity, { toValue: 1, duration: 700, useNativeDriver: true }),
+        ]),
       ])
     )
     pulseLoop.current.start()
@@ -29,15 +36,11 @@ export function SplashScreen({ visual, onNext, onAdminAccess, cooldownActive }: 
 
   function resetIdle() {
     if (idleTimer.current) clearTimeout(idleTimer.current)
-    pulseLoop.current?.stop()
-    pulseAnim.setValue(1)
-    idleTimer.current = setTimeout(startPulse, 30000)
   }
 
   useEffect(() => {
-    resetIdle()
+    startPulse()
     return () => {
-      if (idleTimer.current) clearTimeout(idleTimer.current)
       pulseLoop.current?.stop()
     }
   }, [])
@@ -64,7 +67,7 @@ export function SplashScreen({ visual, onNext, onAdminAccess, cooldownActive }: 
   return (
     <View style={[styles.container, { backgroundColor: bg }]} onTouchStart={resetIdle}>
       {/* Header */}
-      <View style={[styles.header, { backgroundColor: '#9ca3af' }]}>
+      <View style={[styles.header, { backgroundColor: 'white' }]}>
         <TouchableOpacity onPress={handleLogoTap} activeOpacity={1}>
           <BrandLogo />
         </TouchableOpacity>
@@ -82,7 +85,10 @@ export function SplashScreen({ visual, onNext, onAdminAccess, cooldownActive }: 
       </View>
 
       {/* CTA */}
-      <Animated.View style={{ transform: [{ scale: cooldownActive ? 1 : pulseAnim }] }}>
+      <Animated.View style={{
+        transform: [{ scale: cooldownActive ? 1 : pulseScale }],
+        opacity: cooldownActive ? 1 : pulseOpacity,
+      }}>
         <TouchableOpacity
           style={[
             styles.cta,
@@ -105,9 +111,8 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
     height: 160,
-    justifyContent: 'flex-end',
-    paddingBottom: 16,
-    paddingHorizontal: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   arrowContainer: {
     position: 'absolute',
@@ -123,6 +128,7 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     justifyContent: 'center',
+    alignItems: 'center',
     paddingHorizontal: 80,
     gap: 12,
   },
@@ -130,12 +136,14 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: '900',
     letterSpacing: 3,
+    textAlign: 'center',
   },
   subtitle: {
     color: 'white',
     fontSize: 48,
     fontWeight: '900',
     letterSpacing: 6,
+    textAlign: 'center',
   },
   cta: {
     height: 80,

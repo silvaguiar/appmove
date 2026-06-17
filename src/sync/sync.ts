@@ -7,10 +7,12 @@ import {
   markAnswersSynced,
 } from '../db/database'
 
-const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL!
-const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!
+const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? ''
+const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? ''
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+function getSupabase() {
+  return createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+}
 
 export async function isOnline(): Promise<boolean> {
   const state = await Network.getNetworkStateAsync()
@@ -21,6 +23,9 @@ export async function syncPendingData(): Promise<{ synced: number; errors: numbe
   const online = await isOnline()
   if (!online) return { synced: 0, errors: 0 }
 
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return { synced: 0, errors: 0 }
+
+  const supabase = getSupabase()
   const sessions = await getUnsyncedSessions()
   let synced = 0
   let errors = 0

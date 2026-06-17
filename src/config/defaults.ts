@@ -3,6 +3,10 @@ export interface Question {
   label: string
   options: string[]
   hasOther?: boolean
+  type?: 'options' | 'slider'
+  sliderMin?: number
+  sliderMax?: number
+  sliderStep?: number
 }
 
 export interface VisualConfig {
@@ -30,22 +34,34 @@ export const DEFAULT_CONFIG: FlowConfig = {
     {
       key: 'preco_camisa',
       label: 'QUANTO VOCÊ NORMALMENTE PAGA EM UMA CAMISA FITNESS?',
-      options: ['MAIS DE R$: 79,90', 'MAIS DE R$: 149,90', 'MAIS DE R$: 199,90'],
+      options: [],
+      type: 'slider',
+      sliderMin: 10,
+      sliderMax: 500,
+      sliderStep: 10,
     },
     {
       key: 'preco_short',
       label: 'QUANTO VOCÊ NORMALMENTE PAGA EM UM SHORT FITNESS?',
-      options: ['MAIS DE R$: 79,90', 'MAIS DE R$: 149,90', 'MAIS DE R$: 199,90'],
+      options: [],
+      type: 'slider',
+      sliderMin: 10,
+      sliderMax: 500,
+      sliderStep: 10,
     },
     {
       key: 'percepcao_preco',
       label: 'QUANTO VOCÊ ACHA QUE CUSTA ESTE PRODUTO?',
-      options: ['MAIS DE R$: 79,90', 'MAIS DE R$: 149,90', 'MAIS DE R$: 199,90'],
+      options: [],
+      type: 'slider',
+      sliderMin: 10,
+      sliderMax: 500,
+      sliderStep: 10,
     },
   ],
   visual: {
-    primaryColor: '#E8510A',
-    backgroundColor: '#0D1117',
+    primaryColor: '#ED6C39',
+    backgroundColor: '#575759',
     splashTitle: 'FAÇA PARTE DA CRIAÇÃO DE UMA',
     splashSubtitle: 'NOVA MARCA',
     thanksTitle: 'OBRIGADO',

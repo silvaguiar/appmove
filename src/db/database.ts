@@ -39,7 +39,7 @@ export async function initDatabase() {
     await db.execAsync('ALTER TABLE sessions ADD COLUMN user_id TEXT')
   } catch {}
 
-  // Seed default config if not exists
+  // Seed default config if not exists, or migrate if questions lack 'type' field
   const existing = await db.getFirstAsync<{ value: string }>(
     'SELECT value FROM app_config WHERE key = ?', ['flow_config']
   )
@@ -48,6 +48,15 @@ export async function initDatabase() {
       'INSERT INTO app_config (key, value) VALUES (?, ?)',
       ['flow_config', JSON.stringify(DEFAULT_CONFIG)]
     )
+  } else {
+    const saved: FlowConfig = JSON.parse(existing.value)
+    const needsMigration = saved.questions.some((q: any) => !('type' in q))
+    if (needsMigration) {
+      await db.runAsync(
+        'INSERT OR REPLACE INTO app_config (key, value) VALUES (?, ?)',
+        ['flow_config', JSON.stringify(DEFAULT_CONFIG)]
+      )
+    }
   }
 }
 
